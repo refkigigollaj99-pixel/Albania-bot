@@ -1,0 +1,42 @@
+name: Run Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '45 */5 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Discord bot
+        env:
+          TOKEN: ${{ secrets.TOKEN }}
+        run: |
+          timeout 330m python bot.py || true
+
+      - name: Save economy data
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add economy.json
+          git commit -m "Update cowoncy balances" || exit 0
+          git push
